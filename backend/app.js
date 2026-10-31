@@ -4,10 +4,14 @@ const cors = require('cors');
 
 const app = express();
 
-//nos middlewares
+const indexRoute = require('./src/routes/index.routes');
+
+//nos middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
+
+app.use('/api', indexRoute);
 
 
 //Route pour testé l'api backend
