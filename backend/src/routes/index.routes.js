@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 
-router.get('/Sante', (req, res)=>{
+router.get('/sante', (req, res)=>{
     res.status(200).json({
-        status : 'sucess',
+        status : 'success',
         message : 'API Operationnelle'
 
     });
