@@ -1,25 +1,39 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import LoginVisual from '../components/LoginVisual'
+import logo from '../assets/logo.png'
 import { demanderCodeRecuperation, reinitialiserMotDePasse } from '../services/auth.service'
 
 export default function RecoveryPage() {
   const [matricule, setMatricule] = useState('')
   const [code, setCode] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
+  const [confirmationMotDePasse, setConfirmationMotDePasse] = useState('')
   const [etape, setEtape] = useState('demande')
   const [message, setMessage] = useState('')
+  const [typeMessage, setTypeMessage] = useState('')
   const [chargement, setChargement] = useState(false)
 
   async function demanderCode(event) {
     event.preventDefault()
     setMessage('')
+    setTypeMessage('')
+
+    if (!matricule.trim() || matricule.trim().length > 30) {
+      setTypeMessage('error')
+      setMessage('Le matricule doit contenir entre 1 et 30 caractères.')
+      return
+    }
+
     setChargement(true)
     try {
       const data = await demanderCodeRecuperation(matricule.trim().toUpperCase())
+      setTypeMessage('success')
       setMessage(data.message)
       setEtape('reinitialisation')
     } catch (error) {
-      setMessage(error.message)
+      setTypeMessage('error')
+      setMessage(error.message || 'Impossible de demander le code de récupération.')
     } finally {
       setChargement(false)
     }
@@ -28,13 +42,23 @@ export default function RecoveryPage() {
   async function reinitialiser(event) {
     event.preventDefault()
     setMessage('')
+    setTypeMessage('')
 
     if (!/^[0-9]{6}$/.test(code)) {
+      setTypeMessage('error')
       setMessage('Le code de vérification doit contenir exactement 6 chiffres.')
       return
     }
+
     if (motDePasse.length < 9 || !/\p{L}/u.test(motDePasse) || !/[0-9]/.test(motDePasse)) {
+      setTypeMessage('error')
       setMessage('Le mot de passe doit contenir au moins 9 caractères, une lettre et un chiffre.')
+      return
+    }
+
+    if (motDePasse !== confirmationMotDePasse) {
+      setTypeMessage('error')
+      setMessage('La confirmation du mot de passe ne correspond pas.')
       return
     }
 
@@ -45,50 +69,156 @@ export default function RecoveryPage() {
         code,
         motDePasse,
       )
+      setTypeMessage('success')
       setMessage(data.message)
       setEtape('termine')
     } catch (error) {
-      setMessage(error.message)
+      setTypeMessage('error')
+      setMessage(error.message || 'Impossible de réinitialiser le mot de passe.')
     } finally {
       setChargement(false)
     }
   }
 
   return (
-    <main className="simple-page">
-      <section className="simple-card">
-        <Link className="back-link" to="/connexion">← Retour à la connexion</Link>
-        <div className="brand-placeholder small">PLACEHOLDER LOGO</div>
-        <p className="eyebrow">Sécurité du compte</p>
-        <h1>Mot de passe oublié</h1>
+    <main className="login-layout recovery-layout">
+      <section className="login-panel recovery-panel">
+        <div className="brand-placeholder">
+          <img
+            className="brand-logo"
+            src={logo}
+            alt="École Supérieure Verechaguine A.K."
+          />
+        </div>
 
-        {etape === 'demande' && (
-          <form onSubmit={demanderCode}>
-            <label htmlFor="recovery-matricule">Matricule</label>
-            <input id="recovery-matricule" value={matricule} onChange={(event) => setMatricule(event.target.value)} maxLength={30} required />
-            {message && <div className="form-message" role="status">{message}</div>}
-            <button className="primary-button" type="submit" disabled={chargement}>{chargement ? 'Envoi...' : 'Recevoir un code'}</button>
-          </form>
-        )}
+        <div className="login-content recovery-content">
+          <Link className="back-link recovery-back" to="/connexion">
+            ← Retour à la connexion
+          </Link>
+          <p className="eyebrow">Sécurité du compte</p>
+          <h1>Mot de passe oublié</h1>
 
-        {etape === 'reinitialisation' && (
-          <form onSubmit={reinitialiser}>
-            <label htmlFor="recovery-code">Code à 6 chiffres</label>
-            <input id="recovery-code" value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" maxLength={6} pattern="[0-9]{6}" required />
-            <label htmlFor="recovery-password">Nouveau mot de passe</label>
-            <input id="recovery-password" type="password" value={motDePasse} onChange={(event) => setMotDePasse(event.target.value)} minLength={9} autoComplete="new-password" required />
-            {message && <div className="form-message" role="status">{message}</div>}
-            <button className="primary-button" type="submit" disabled={chargement}>{chargement ? 'Réinitialisation...' : 'Réinitialiser'}</button>
-          </form>
-        )}
+          {etape === 'demande' && (
+            <>
+              <p className="login-intro">
+                Saisissez votre matricule pour recevoir un code de récupération.
+              </p>
+              <form onSubmit={demanderCode} noValidate>
+                <label htmlFor="recovery-matricule">Matricule</label>
+                <input
+                  id="recovery-matricule"
+                  name="matricule"
+                  value={matricule}
+                  onChange={(event) => setMatricule(event.target.value)}
+                  maxLength={30}
+                  placeholder="Ex. ETU001"
+                  autoComplete="username"
+                  required
+                />
 
-        {etape === 'termine' && (
-          <div>
-            <div className="form-message success" role="status">{message}</div>
-            <Link className="primary-button link-button" to="/connexion">Se connecter</Link>
-          </div>
-        )}
+                {message && (
+                  <div
+                    className={`form-message ${typeMessage === 'success' ? 'success' : ''}`}
+                    role={typeMessage === 'error' ? 'alert' : 'status'}
+                  >
+                    {message}
+                  </div>
+                )}
+
+                <button className="primary-button" type="submit" disabled={chargement}>
+                  {chargement ? 'Envoi...' : 'Recevoir un code'}
+                </button>
+              </form>
+            </>
+          )}
+
+          {etape === 'reinitialisation' && (
+            <>
+              <p className="login-intro">
+                Saisissez le code reçu puis choisissez votre nouveau mot de passe.
+              </p>
+              <form onSubmit={reinitialiser} noValidate>
+                <label htmlFor="recovery-code">Code à 6 chiffres</label>
+                <input
+                  id="recovery-code"
+                  name="code"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  placeholder="000000"
+                  required
+                />
+
+                <label htmlFor="recovery-password">Nouveau mot de passe</label>
+                <input
+                  id="recovery-password"
+                  name="nouveau_mot_de_passe"
+                  type="password"
+                  value={motDePasse}
+                  onChange={(event) => setMotDePasse(event.target.value)}
+                  minLength={9}
+                  autoComplete="new-password"
+                  required
+                />
+
+                <label htmlFor="recovery-password-confirmation">Confirmer le mot de passe</label>
+                <input
+                  id="recovery-password-confirmation"
+                  name="confirmation_mot_de_passe"
+                  type="password"
+                  value={confirmationMotDePasse}
+                  onChange={(event) => setConfirmationMotDePasse(event.target.value)}
+                  minLength={9}
+                  autoComplete="new-password"
+                  required
+                />
+
+                <p className="password-requirements">
+                  <strong>Exigences du mot de passe :</strong>
+                </p>
+                <ul className="password-rules" aria-label="Règles du mot de passe">
+                  <li className={motDePasse.length >= 9 ? 'valid' : ''}>Au moins 9 caractères</li>
+                  <li className={/\p{L}/u.test(motDePasse) ? 'valid' : ''}>Au moins une lettre</li>
+                  <li className={/[0-9]/.test(motDePasse) ? 'valid' : ''}>Au moins un chiffre</li>
+                  <li className={confirmationMotDePasse && motDePasse === confirmationMotDePasse ? 'valid' : ''}>Les deux mots de passe correspondent</li>
+                </ul>
+                <p className="code-rules">
+                  Le code expire après 10 minutes et devient invalide après 5 tentatives incorrectes.
+                </p>
+
+                {message && (
+                  <div
+                    className={`form-message ${typeMessage === 'success' ? 'success' : ''}`}
+                    role={typeMessage === 'error' ? 'alert' : 'status'}
+                  >
+                    {message}
+                  </div>
+                )}
+
+                <button className="primary-button" type="submit" disabled={chargement}>
+                  {chargement ? 'Réinitialisation...' : 'Réinitialiser'}
+                </button>
+              </form>
+            </>
+          )}
+
+          {etape === 'termine' && (
+            <>
+              <p className="login-intro">
+                Votre demande de réinitialisation est terminée.
+              </p>
+              <div className="form-message success" role="status">{message}</div>
+              <Link className="primary-button link-button" to="/connexion">
+                Se connecter
+              </Link>
+            </>
+          )}
+        </div>
       </section>
+
+      <LoginVisual />
     </main>
   )
 }
