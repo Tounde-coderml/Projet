@@ -151,6 +151,7 @@ form select:focus { border-color: var(--blue-secondary); box-shadow: 0 0 0 3px r
   min-height: 100vh;
   overflow: hidden;
   background: var(--ink);
+  padding: 0;
 }
 .visual-track {
   display: flex;
