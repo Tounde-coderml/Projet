@@ -105,22 +105,19 @@ exports.trouverEtudiantAutoriseParMatricule = async (matricule) => {
     return rows[0] || null;
 };
 
-exports.trouverCompteRecuperationParMatricule = async (matricule) => {
+exports.trouverCompteRecuperationParEmail = async (email) => {
     const [rows] = await db.execute(
         `SELECT u.id_user, u.email, u.statut_compte, r.nom_role AS role
          FROM Utilisateur u
          INNER JOIN Role r ON u.id_role = r.id_role
-         WHERE u.matricule = ?
+         WHERE u.email = ?
+           AND u.statut_compte = 'ACTIF'
+           AND r.nom_role IN ('ETUDIANT', 'REPRESENTANT')
          LIMIT 1`,
-        [matricule]
+        [email]
     );
 
-    const utilisateur = rows[0];
-    if (!utilisateur || !['ETUDIANT', 'REPRESENTANT'].includes(utilisateur.role)) {
-        return null;
-    }
-
-    return utilisateur;
+    return rows[0] || null;
 };
 
 exports.enregistrerDemandeCode = async ({ matricule, typeVerification, email, codeHash }) => {
@@ -330,14 +327,14 @@ exports.activerCompteAvecCode = async ({ matricule, email, codeHash, motDePasseH
     }
 };
 
-exports.reinitialiserMotDePasseAvecCode = async ({ matricule, codeHash, motDePasseHash }) => {
+exports.reinitialiserMotDePasseAvecCode = async ({ email, codeHash, motDePasseHash }) => {
     const connection = await db.getConnection();
 
     try {
         await connection.beginTransaction();
         const verification = await verrouillerVerification(
             connection,
-            matricule,
+            email,
             'RECUPERATION'
         );
 
@@ -356,11 +353,12 @@ exports.reinitialiserMotDePasseAvecCode = async ({ matricule, codeHash, motDePas
             `SELECT u.id_user
              FROM Utilisateur u
              INNER JOIN Role r ON u.id_role = r.id_role
-             WHERE u.matricule = ?
+             WHERE u.email = ?
+               AND u.statut_compte = 'ACTIF'
                AND r.nom_role IN ('ETUDIANT', 'REPRESENTANT')
              LIMIT 1
              FOR UPDATE`,
-            [matricule]
+            [email]
         );
 
         if (comptes.length === 0) {

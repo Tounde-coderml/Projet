@@ -36,13 +36,13 @@ exports.envoyerCode = async (destinataire, code, typeVerification) => {
     });
 
     const sujet = typeVerification === 'ACTIVATION'
-        ? 'Code d’activation de votre compte ÉPREUVE'
-        : 'Code de récupération de votre compte ÉPREUVE';
+        ? 'Code d’activation de votre compte Academia'
+        : 'Code de récupération de votre compte Academia';
 
     await transport.sendMail({
         from: configuration.expediteur,
         to: destinataire,
         subject: sujet,
-        text: `Votre code de vérification ÉPREUVE est : ${code}. Il est valable 10 minutes et ne peut être utilisé qu’une seule fois. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.`
+        text: `Votre code de vérification Academia est : ${code}. Il est valable 10 minutes et ne peut être utilisé qu’une seule fois. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.`
     });
 };

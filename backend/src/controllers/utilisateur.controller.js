@@ -170,19 +170,20 @@ exports.activerEtudiant = async (req, res) => {
 };
 
 exports.demanderCodeRecuperation = async (req, res) => {
-    const matricule = normaliserMatricule(req.body && req.body.matricule);
-    if (!matricule) {
+    const email = normaliserEmail(req.body && req.body.email);
+
+    if (!email) {
         return reponseValidation(res);
     }
 
     try {
-        const utilisateur = await utilisateurModel.trouverCompteRecuperationParMatricule(matricule);
+        const utilisateur = await utilisateurModel.trouverCompteRecuperationParEmail(email);
 
         if (utilisateur) {
             const code = creerCodeVerification();
-            const codeHash = hacherCodeVerification('RECUPERATION', matricule, code);
+            const codeHash = hacherCodeVerification('RECUPERATION', email, code);
             const demande = await utilisateurModel.enregistrerDemandeCode({
-                matricule,
+                matricule: email,
                 typeVerification: 'RECUPERATION',
                 email: utilisateur.email,
                 codeHash
@@ -192,7 +193,7 @@ exports.demanderCodeRecuperation = async (req, res) => {
                 try {
                     await emailService.envoyerCode(utilisateur.email, code, 'RECUPERATION');
                 } catch (error) {
-                    await utilisateurModel.invaliderCode(matricule, 'RECUPERATION');
+                    await utilisateurModel.invaliderCode(email, 'RECUPERATION');
                     console.error('Échec de l’envoi du code de récupération :', error.message);
                 }
             }
@@ -201,14 +202,13 @@ exports.demanderCodeRecuperation = async (req, res) => {
         return res.status(202).json({ message: MESSAGE_RECUPERATION });
     } catch (error) {
         console.error('Erreur lors de la demande de récupération :', error.message);
-        // Réponse identique même si la base ou le transport de courrier est indisponible.
         return res.status(202).json({ message: MESSAGE_RECUPERATION });
     }
 };
 
 exports.reinitialiserMotDePasse = async (req, res) => {
-    const matricule = normaliserMatricule(req.body && req.body.matricule);
     const { code, nouveau_mot_de_passe } = req.body || {};
+    const email = normaliserEmail(req.body && req.body.email);
 
     if (!codeVerificationValide(code)) {
         return res.status(400).json({
@@ -216,20 +216,18 @@ exports.reinitialiserMotDePasse = async (req, res) => {
         });
     }
 
-    if (
-        !matricule ||
-        !motDePasseValide(nouveau_mot_de_passe)
-    ) {
+    if (!email || !motDePasseValide(nouveau_mot_de_passe)) {
         return res.status(400).json({
             message: 'Le code ou le mot de passe ne respecte pas les critères requis.'
         });
     }
 
     try {
-        const codeHash = hacherCodeVerification('RECUPERATION', matricule, code);
+        const codeHash = hacherCodeVerification('RECUPERATION', email, code);
         const verification = await utilisateurModel.verifierCodeDemande({
-            matricule,
+            matricule: email,
             typeVerification: 'RECUPERATION',
+            email,
             codeHash
         });
 
@@ -239,7 +237,7 @@ exports.reinitialiserMotDePasse = async (req, res) => {
 
         const motDePasseHash = await bcrypt.hash(nouveau_mot_de_passe, 12);
         const resultat = await utilisateurModel.reinitialiserMotDePasseAvecCode({
-            matricule,
+            email,
             codeHash,
             motDePasseHash
         });

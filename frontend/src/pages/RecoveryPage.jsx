@@ -5,7 +5,7 @@ import logo from '../assets/logo.png'
 import { demanderCodeRecuperation, reinitialiserMotDePasse } from '../services/auth.service'
 
 export default function RecoveryPage() {
-  const [matricule, setMatricule] = useState('')
+  const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [confirmationMotDePasse, setConfirmationMotDePasse] = useState('')
@@ -19,15 +19,15 @@ export default function RecoveryPage() {
     setMessage('')
     setTypeMessage('')
 
-    if (!matricule.trim() || matricule.trim().length > 30) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.trim().length > 150) {
       setTypeMessage('error')
-      setMessage('Le matricule doit contenir entre 1 et 30 caractères.')
+      setMessage('Veuillez saisir une adresse e-mail valide.')
       return
     }
 
     setChargement(true)
     try {
-      const data = await demanderCodeRecuperation(matricule.trim().toUpperCase())
+      const data = await demanderCodeRecuperation(email.trim().toLowerCase())
       setTypeMessage('success')
       setMessage(data.message)
       setEtape('reinitialisation')
@@ -65,7 +65,7 @@ export default function RecoveryPage() {
     setChargement(true)
     try {
       const data = await reinitialiserMotDePasse(
-        matricule.trim().toUpperCase(),
+        email.trim().toLowerCase(),
         code,
         motDePasse,
       )
@@ -93,7 +93,7 @@ export default function RecoveryPage() {
 
         <div className="login-content recovery-content">
           <Link className="back-link recovery-back" to="/connexion">
-            ← Retour à la connexion
+            Retour à la connexion
           </Link>
           <p className="eyebrow">Sécurité du compte</p>
           <h1>Mot de passe oublié</h1>
@@ -101,18 +101,19 @@ export default function RecoveryPage() {
           {etape === 'demande' && (
             <>
               <p className="login-intro">
-                Saisissez votre matricule pour recevoir un code de récupération.
+                Saisissez l’adresse e-mail associée à votre compte pour recevoir un code de récupération.
               </p>
               <form onSubmit={demanderCode} noValidate>
-                <label htmlFor="recovery-matricule">Matricule</label>
+                <label htmlFor="recovery-email">Adresse e-mail</label>
                 <input
-                  id="recovery-matricule"
-                  name="matricule"
-                  value={matricule}
-                  onChange={(event) => setMatricule(event.target.value)}
-                  maxLength={30}
-                  placeholder="Ex. ETU001"
-                  autoComplete="username"
+                  id="recovery-email"
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  maxLength={150}
+                  placeholder="nom@exemple.com"
+                  autoComplete="email"
                   required
                 />
 

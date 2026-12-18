@@ -75,7 +75,7 @@ for (const code of codesInvalides) {
 
         await utilisateurController.reinitialiserMotDePasse({
             body: {
-                matricule: 'ETU001',
+                email: 'etudiant@example.test',
                 code,
                 nouveau_mot_de_passe: 'Nouveau123'
             }
@@ -109,7 +109,7 @@ test('accepte la forme chaîne avec zéro initial et transmet la vérification',
         const resRecuperation = creerReponse();
         await utilisateurController.reinitialiserMotDePasse({
             body: {
-                matricule: 'ETU001',
+                email: 'etudiant@example.test',
                 code: '000042',
                 nouveau_mot_de_passe: 'Nouveau123'
             }
