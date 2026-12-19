@@ -93,7 +93,7 @@ export default function RecoveryPage() {
 
         <div className="login-content recovery-content">
           <Link className="back-link recovery-back" to="/connexion">
-            ← Retour à la connexion
+            Retour à la connexion
           </Link>
           <p className="eyebrow">Sécurité du compte</p>
           <h1>Mot de passe oublié</h1>
@@ -101,7 +101,7 @@ export default function RecoveryPage() {
           {etape === 'demande' && (
             <>
               <p className="login-intro">
-                Saisissez l’adresse e-mail associée à votre compte pour recevoir un code.
+                Saisissez l’adresse e-mail associée à votre compte pour recevoir un code de récupération.
               </p>
               <form onSubmit={demanderCode} noValidate>
                 <label htmlFor="recovery-email">Adresse e-mail</label>

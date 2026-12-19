@@ -114,7 +114,7 @@ export default function ActivationPage() {
 
         <div className="login-content recovery-content">
           <Link className="back-link recovery-back" to="/connexion">
-            ← Retour à la connexion
+            Retour à la connexion
           </Link>
 
           <p className="eyebrow">Première connexion</p>

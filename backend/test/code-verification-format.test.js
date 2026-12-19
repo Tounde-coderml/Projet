@@ -124,7 +124,7 @@ for (const code of codesInvalides) {
 
         await utilisateurController.reinitialiserMotDePasse({
             body: {
-                matricule: 'ETU001',
+                email: 'etudiant@example.test',
                 code,
                 nouveau_mot_de_passe: 'Nouveau123'
             }

@@ -1,4 +1,3 @@
-
 const db = require('../config/db');
 const crypto = require('crypto');
 
@@ -111,16 +110,13 @@ exports.trouverCompteRecuperationParEmail = async (email) => {
          FROM Utilisateur u
          INNER JOIN Role r ON u.id_role = r.id_role
          WHERE u.email = ?
+           AND u.statut_compte = 'ACTIF'
+           AND r.nom_role IN ('ETUDIANT', 'REPRESENTANT')
          LIMIT 1`,
         [email]
     );
 
-    const utilisateur = rows[0];
-    if (!utilisateur || !['ETUDIANT', 'REPRESENTANT'].includes(utilisateur.role)) {
-        return null;
-    }
-
-    return utilisateur;
+    return rows[0] || null;
 };
 
 exports.enregistrerDemandeCode = async ({ matricule, typeVerification, email, codeHash }) => {
@@ -358,11 +354,12 @@ exports.reinitialiserMotDePasseAvecCode = async ({ matricule, email, codeHash, m
         }
 
         const [comptes] = await connection.execute(
-            `SELECT u.id_user, u.email
+            `SELECT u.id_user
              FROM Utilisateur u
              INNER JOIN Role r ON u.id_role = r.id_role
              WHERE u.matricule = ?
                AND u.email = ?
+               AND u.statut_compte = 'ACTIF'
                AND r.nom_role IN ('ETUDIANT', 'REPRESENTANT')
              LIMIT 1
              FOR UPDATE`,

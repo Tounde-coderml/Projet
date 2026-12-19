@@ -1,4 +1,3 @@
-
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const utilisateurModel = require('../models/utilisateur.model');
@@ -216,10 +215,7 @@ exports.reinitialiserMotDePasse = async (req, res) => {
         });
     }
 
-    if (
-        !email ||
-        !motDePasseValide(nouveau_mot_de_passe)
-    ) {
+    if (!email || !motDePasseValide(nouveau_mot_de_passe)) {
         return res.status(400).json({
             message: 'Le code ou le mot de passe ne respecte pas les critères requis.'
         });
