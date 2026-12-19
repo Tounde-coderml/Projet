@@ -57,13 +57,13 @@ export function activerCompte(matricule, email, code, motDePasse) {
   })
 }
 
-export function demanderCodeRecuperation(matricule) {
-  return appelerApi('/api/utilisateurs/mot-de-passe/demander-code', { matricule })
+export function demanderCodeRecuperation(email) {
+  return appelerApi('/api/utilisateurs/mot-de-passe/demander-code', { email })
 }
 
-export function reinitialiserMotDePasse(matricule, code, nouveauMotDePasse) {
+export function reinitialiserMotDePasse(email, code, nouveauMotDePasse) {
   return appelerApi('/api/utilisateurs/mot-de-passe/reinitialiser', {
-    matricule,
+    email,
     code,
     nouveau_mot_de_passe: nouveauMotDePasse,
   })

@@ -105,14 +105,14 @@ exports.trouverEtudiantAutoriseParMatricule = async (matricule) => {
     return rows[0] || null;
 };
 
-exports.trouverCompteRecuperationParMatricule = async (matricule) => {
+exports.trouverCompteRecuperationParEmail = async (email) => {
     const [rows] = await db.execute(
-        `SELECT u.id_user, u.email, u.statut_compte, r.nom_role AS role
+        `SELECT u.id_user, u.matricule, u.email, u.statut_compte, r.nom_role AS role
          FROM Utilisateur u
          INNER JOIN Role r ON u.id_role = r.id_role
-         WHERE u.matricule = ?
+         WHERE u.email = ?
          LIMIT 1`,
-        [matricule]
+        [email]
     );
 
     const utilisateur = rows[0];
@@ -330,7 +330,7 @@ exports.activerCompteAvecCode = async ({ matricule, email, codeHash, motDePasseH
     }
 };
 
-exports.reinitialiserMotDePasseAvecCode = async ({ matricule, codeHash, motDePasseHash }) => {
+exports.reinitialiserMotDePasseAvecCode = async ({ matricule, email, codeHash, motDePasseHash }) => {
     const connection = await db.getConnection();
 
     try {
@@ -352,15 +352,21 @@ exports.reinitialiserMotDePasseAvecCode = async ({ matricule, codeHash, motDePas
             return { status: 'CODE_INVALIDE' };
         }
 
+        if ((verification.email_destinataire || '').toLowerCase() !== email.toLowerCase()) {
+            await connection.commit();
+            return { status: 'CODE_INVALIDE' };
+        }
+
         const [comptes] = await connection.execute(
-            `SELECT u.id_user
+            `SELECT u.id_user, u.email
              FROM Utilisateur u
              INNER JOIN Role r ON u.id_role = r.id_role
              WHERE u.matricule = ?
+               AND u.email = ?
                AND r.nom_role IN ('ETUDIANT', 'REPRESENTANT')
              LIMIT 1
              FOR UPDATE`,
-            [matricule]
+            [matricule, email]
         );
 
         if (comptes.length === 0) {
