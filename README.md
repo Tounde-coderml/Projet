@@ -124,3 +124,46 @@ Authorization: Bearer <JWT>
 Le middleware backend vérifie la signature HS256, l’expiration, l’existence de l’utilisateur et son statut `ACTIF` en base à chaque requête protégée. Une session ne doit donc pas être considérée comme valide après un `401` ou un `403` renvoyé par une route protégée. Le backend ne définit pas de stratégie de stockage frontend : choisir le stockage selon les exigences de sécurité du frontend et éviter d’exposer le token dans les journaux.
 
 Après succès, le frontend peut orienter l’utilisateur selon `utilisateur.role`. Le backend ne renvoie pas de tableau de bord ni de permissions détaillées dans la réponse de connexion.
+Après succès, le frontend peut orienter l’utilisateur selon `utilisateur.role`. Le backend ne renvoie pas de tableau de bord ni de permissions détaillées dans la réponse de connexion.
+
+### Récupération du mot de passe par e-mail
+
+La récupération utilise exclusivement l’adresse e-mail du compte. Le matricule n’est pas accepté par ces endpoints.
+
+Demander un code :
+
+```http
+POST /api/utilisateurs/mot-de-passe/demander-code
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "utilisateur@example.com"
+}
+```
+
+La réponse est volontairement identique, que le compte existe ou non :
+
+```json
+{
+  "message": "Si un compte correspond à cette adresse e-mail, un code sera envoyé."
+}
+```
+
+Réinitialiser le mot de passe :
+
+```http
+POST /api/utilisateurs/mot-de-passe/reinitialiser
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "utilisateur@example.com",
+  "code": "000042",
+  "nouveau_mot_de_passe": "Nouveau123"
+}
+```
+
+Le code est une chaîne de six chiffres, valable 10 minutes, à usage unique et invalidé après 5 tentatives incorrectes. Une demande de code est limitée à 3 par fenêtre de 10 minutes. Le mot de passe doit contenir au moins 9 caractères, une lettre et un chiffre. Le matricule associé à l’adresse est utilisé uniquement en interne pour retrouver et vérifier la demande de code.

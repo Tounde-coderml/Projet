@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 
 const appelsModele = [];
+let compteRecuperation = null;
 const utilisateurModelPath = require.resolve('../src/models/utilisateur.model');
 const controleurPath = require.resolve('../src/controllers/utilisateur.controller');
 
@@ -13,6 +14,9 @@ require.cache[utilisateurModelPath] = {
         get(_target, nom) {
             return async (...args) => {
                 appelsModele.push({ nom, args });
+                if (nom === 'trouverCompteRecuperationParEmail') {
+                    return compteRecuperation;
+                }
                 if (nom === 'verifierCodeDemande') {
                     return { status: 'CODE_INVALIDE' };
                 }
@@ -49,6 +53,51 @@ const codesInvalides = [
     '123456 ',
     '12a456'
 ];
+
+test('refuse une demande de récupération avec matricule seul', async () => {
+    appelsModele.length = 0;
+    const res = creerReponse();
+
+    await utilisateurController.demanderCodeRecuperation({
+        body: { matricule: 'ETU001' }
+    }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(appelsModele.length, 0);
+});
+
+test('accepte une demande par e-mail avec une réponse neutre', async () => {
+    appelsModele.length = 0;
+    const res = creerReponse();
+
+    await utilisateurController.demanderCodeRecuperation({
+        body: { email: 'inconnu@example.test' }
+    }, res);
+
+    assert.equal(res.statusCode, 202);
+    assert.equal(
+        res.body.message,
+        'Si un compte correspond à cette adresse e-mail, un code sera envoyé.'
+    );
+    assert.equal(appelsModele[0].nom, 'trouverCompteRecuperationParEmail');
+    assert.deepEqual(appelsModele[0].args, ['inconnu@example.test']);
+});
+
+test('refuse une réinitialisation avec matricule seul', async () => {
+    appelsModele.length = 0;
+    const res = creerReponse();
+
+    await utilisateurController.reinitialiserMotDePasse({
+        body: {
+            matricule: 'ETU001',
+            code: '000042',
+            nouveau_mot_de_passe: 'Nouveau123'
+        }
+    }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(appelsModele.length, 0);
+});
 
 for (const code of codesInvalides) {
     test(`refuse le code d'activation mal formé ${JSON.stringify(code)}`, async () => {
@@ -92,6 +141,11 @@ test('accepte la forme chaîne avec zéro initial et transmet la vérification',
     process.env.VERIFICATION_CODE_SECRET = 'a'.repeat(32);
 
     try {
+        compteRecuperation = {
+            matricule: 'ETU001',
+            email: 'etudiant@example.test',
+            role: 'ETUDIANT'
+        };
         const resActivation = creerReponse();
         await utilisateurController.activerEtudiant({
             body: {
@@ -118,7 +172,10 @@ test('accepte la forme chaîne avec zéro initial et transmet la vérification',
         assert.equal(resRecuperation.statusCode, 400);
         assert.equal(appelsModele.at(-1).nom, 'verifierCodeDemande');
         assert.equal(appelsModele.at(-1).args[0].typeVerification, 'RECUPERATION');
+        assert.equal(appelsModele.at(-1).args[0].matricule, 'ETU001');
+        assert.equal(appelsModele.at(-1).args[0].email, 'etudiant@example.test');
     } finally {
+        compteRecuperation = null;
         if (secretOriginal === undefined) {
             delete process.env.VERIFICATION_CODE_SECRET;
         } else {

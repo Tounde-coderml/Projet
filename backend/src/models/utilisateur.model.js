@@ -1,4 +1,3 @@
-
 const db = require('../config/db');
 const crypto = require('crypto');
 
@@ -107,7 +106,7 @@ exports.trouverEtudiantAutoriseParMatricule = async (matricule) => {
 
 exports.trouverCompteRecuperationParEmail = async (email) => {
     const [rows] = await db.execute(
-        `SELECT u.id_user, u.email, u.statut_compte, r.nom_role AS role
+        `SELECT u.id_user, u.matricule, u.email, u.statut_compte, r.nom_role AS role
          FROM Utilisateur u
          INNER JOIN Role r ON u.id_role = r.id_role
          WHERE u.email = ?
@@ -327,14 +326,14 @@ exports.activerCompteAvecCode = async ({ matricule, email, codeHash, motDePasseH
     }
 };
 
-exports.reinitialiserMotDePasseAvecCode = async ({ email, codeHash, motDePasseHash }) => {
+exports.reinitialiserMotDePasseAvecCode = async ({ matricule, email, codeHash, motDePasseHash }) => {
     const connection = await db.getConnection();
 
     try {
         await connection.beginTransaction();
         const verification = await verrouillerVerification(
             connection,
-            email,
+            matricule,
             'RECUPERATION'
         );
 
@@ -349,16 +348,22 @@ exports.reinitialiserMotDePasseAvecCode = async ({ email, codeHash, motDePasseHa
             return { status: 'CODE_INVALIDE' };
         }
 
+        if ((verification.email_destinataire || '').toLowerCase() !== email.toLowerCase()) {
+            await connection.commit();
+            return { status: 'CODE_INVALIDE' };
+        }
+
         const [comptes] = await connection.execute(
             `SELECT u.id_user
              FROM Utilisateur u
              INNER JOIN Role r ON u.id_role = r.id_role
-             WHERE u.email = ?
+             WHERE u.matricule = ?
+               AND u.email = ?
                AND u.statut_compte = 'ACTIF'
                AND r.nom_role IN ('ETUDIANT', 'REPRESENTANT')
              LIMIT 1
              FOR UPDATE`,
-            [email]
+            [matricule, email]
         );
 
         if (comptes.length === 0) {

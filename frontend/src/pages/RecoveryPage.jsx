@@ -21,7 +21,7 @@ export default function RecoveryPage() {
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.trim().length > 150) {
       setTypeMessage('error')
-      setMessage('Veuillez saisir une adresse e-mail valide.')
+      setMessage('Veuillez saisir une adresse e-mail valide (150 caractères maximum).')
       return
     }
 
@@ -136,7 +136,7 @@ export default function RecoveryPage() {
           {etape === 'reinitialisation' && (
             <>
               <p className="login-intro">
-                Saisissez le code reçu puis choisissez votre nouveau mot de passe.
+                Saisissez le code envoyé à {email.trim().toLowerCase()} puis choisissez votre nouveau mot de passe.
               </p>
               <form onSubmit={reinitialiser} noValidate>
                 <label htmlFor="recovery-code">Code à 6 chiffres</label>
